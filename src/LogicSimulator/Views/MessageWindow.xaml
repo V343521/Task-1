@@ -1,0 +1,34 @@
+<Window x:Class="LogicSimulator.Views.MessageWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Сообщение"
+        Width="480"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="#1E1E1E"
+        Foreground="White"
+        FontFamily="Segoe UI"
+        FontSize="13">
+    <Border Padding="20">
+        <StackPanel>
+            <TextBlock x:Name="HeaderText"
+                       FontSize="16"
+                       FontWeight="Bold"
+                       Foreground="#FFC107"
+                       TextWrapping="Wrap" />
+            <TextBlock x:Name="BodyText"
+                       Margin="0,12,0,18"
+                       TextWrapping="Wrap"
+                       Foreground="#DDDDDD" />
+            <Button Content="OK"
+                    Style="{StaticResource ToolButton}"
+                    Width="90"
+                    HorizontalAlignment="Right"
+                    IsDefault="True"
+                    IsCancel="True"
+                    Click="Ok_Click" />
+        </StackPanel>
+    </Border>
+</Window>
