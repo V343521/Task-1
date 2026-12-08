@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LogicSimulator/LogicSimulator.csproj" />
+    <Project Path="src/LogicSimulator.Core/LogicSimulator.Core.csproj" />
+    <Project Path="src/LogicSimulator.Data/LogicSimulator.Data.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LogicSimulator.Tests/LogicSimulator.Tests.csproj" />
+  </Folder>
+</Solution>

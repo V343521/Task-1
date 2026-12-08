@@ -1,0 +1,366 @@
+<Window x:Class="LogicSimulator.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:LogicSimulator.Controls"
+        Title="Конструктор и симулятор логических схем"
+        Height="780"
+        Width="1280"
+        MinHeight="640"
+        MinWidth="1000"
+        Background="#1E1E1E"
+        Foreground="White"
+        FontFamily="Segoe UI"
+        FontSize="13"
+        WindowStartupLocation="CenterScreen"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        KeyDown="Window_KeyDown"
+        Loaded="Window_Loaded">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="30" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0"
+                Background="#2D2D30"
+                BorderBrush="#3E3E42"
+                BorderThickness="0,0,0,1"
+                Padding="8,6">
+            <StackPanel>
+                <WrapPanel VerticalAlignment="Center">
+                    <TextBlock Text="Добавить:"
+                               Foreground="#9E9E9E"
+                               VerticalAlignment="Center"
+                               Margin="2,0,6,0" />
+                    <Button Content="AND" Style="{StaticResource ToolButton}" Command="{Binding AddElementCommand}" CommandParameter="And" />
+                    <Button Content="OR" Style="{StaticResource ToolButton}" Command="{Binding AddElementCommand}" CommandParameter="Or" />
+                    <Button Content="NOT" Style="{StaticResource ToolButton}" Command="{Binding AddElementCommand}" CommandParameter="Not" />
+                    <Button Content="XOR" Style="{StaticResource ToolButton}" Command="{Binding AddElementCommand}" CommandParameter="Xor" />
+                    <Button Content="NAND" Style="{StaticResource ToolButton}" Command="{Binding AddElementCommand}" CommandParameter="Nand" />
+                    <Button Content="NOR" Style="{StaticResource ToolButton}" Command="{Binding AddElementCommand}" CommandParameter="Nor" />
+                    <Button Content="IN" Style="{StaticResource ToolButton}" Command="{Binding AddElementCommand}" CommandParameter="Input" ToolTip="Входной переключатель" />
+                    <Button Content="OUT" Style="{StaticResource ToolButton}" Command="{Binding AddElementCommand}" CommandParameter="Output" ToolTip="Индикатор выхода" />
+
+                    <Border Width="1" Height="24" Background="#3E3E42" Margin="8,2" />
+
+                    <TextBlock Text="Схема:"
+                               Foreground="#9E9E9E"
+                               VerticalAlignment="Center"
+                               Margin="2,0,6,0" />
+                    <Button Content="Полусумматор" Style="{StaticResource ToolButton}" Command="{Binding LoadHalfAdderCommand}" />
+                    <Button Content="Новая" Style="{StaticResource ToolButton}" Command="{Binding NewCircuitCommand}" />
+                    <Button Content="Сохранить" Style="{StaticResource ToolButton}" Command="{Binding SaveCircuitCommand}" />
+                    <Button Content="Открыть" Style="{StaticResource ToolButton}" Command="{Binding OpenCircuitCommand}" />
+                    <Button Content="Отменить" Style="{StaticResource ToolButton}" Command="{Binding UndoCommand}" ToolTip="Отменить последнее действие (Ctrl+Z)" />
+                    <Button Content="Повторить" Style="{StaticResource ToolButton}" Command="{Binding RedoCommand}" ToolTip="Повторить отменённое (Ctrl+Y)" />
+                    <Button Content="Таблица истинности" Style="{StaticResource ToolButton}" Command="{Binding BuildTruthTableCommand}" />
+                </WrapPanel>
+
+                <TextBlock Margin="2,5,0,0"
+                           Foreground="#9E9E9E"
+                           TextWrapping="Wrap"
+                           FontSize="12"
+                           Text="Перетаскивайте элементы для перемещения. Клик по имени над элементом — переименовать. Клик по входу переключает 0/1. Связь: потяните от кружка выхода к входу приёмника или Shift+клик по двум элементам. ПКМ по элементу/связи — удалить. Ctrl+Z — отменить, Ctrl+Y — повторить." />
+            </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="310" />
+            </Grid.ColumnDefinitions>
+
+            <ScrollViewer Grid.Column="0"
+                          Background="#252526"
+                          HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Auto">
+                <Grid x:Name="EditorSurface"
+                      Width="900"
+                      Height="620"
+                      Background="#252526"
+                      ClipToBounds="True"
+                      MouseMove="EditorSurface_MouseMove"
+                      MouseLeftButtonDown="EditorSurface_MouseLeftButtonDown"
+                      MouseRightButtonDown="EditorSurface_MouseRightButtonDown">
+
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <ItemsControl ItemsSource="{Binding Connections}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <Canvas />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Canvas Width="900" Height="620" Background="{x:Null}">
+                                    <Line X1="{Binding X1}"
+                                          Y1="{Binding Y1}"
+                                          X2="{Binding X2}"
+                                          Y2="{Binding Y2}"
+                                          Stroke="Transparent"
+                                          StrokeThickness="12"
+                                          ToolTip="{Binding Tooltip}"
+                                          MouseRightButtonDown="Connection_MouseRightButtonDown" />
+                                    <Line X1="{Binding X1}"
+                                          Y1="{Binding Y1}"
+                                          X2="{Binding X2}"
+                                          Y2="{Binding Y2}"
+                                          Stroke="{Binding StrokeColor}"
+                                          StrokeThickness="3"
+                                          IsHitTestVisible="False" />
+                                </Canvas>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Line x:Name="PreviewConnection"
+                          Stroke="#007ACC"
+                          StrokeThickness="2"
+                          StrokeDashArray="4 3"
+                          IsHitTestVisible="False"
+                          Visibility="Collapsed" />
+
+                    <ItemsControl ItemsSource="{Binding Elements}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <Canvas />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemContainerStyle>
+                            <Style TargetType="ContentPresenter">
+                                <Setter Property="Canvas.Left" Value="{Binding X}" />
+                                <Setter Property="Canvas.Top" Value="{Binding Y}" />
+                            </Style>
+                        </ItemsControl.ItemContainerStyle>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Width="70"
+                                      Height="50"
+                                      Background="Transparent"
+                                      ToolTip="{Binding TypeDescription}"
+                                      MouseLeftButtonDown="Element_MouseLeftButtonDown"
+                                      MouseLeftButtonUp="Element_MouseLeftButtonUp"
+                                      MouseMove="Element_MouseMove"
+                                      MouseRightButtonDown="Element_MouseRightButtonDown">
+                                    <controls:GateSymbol ElementType="{Binding Type}"
+                                                         Signal="{Binding Value}"
+                                                         InputState="{Binding State}"
+                                                         ElementName="{Binding DisplayName}"
+                                                         Width="70"
+                                                         Height="50"
+                                                         IsHitTestVisible="False" />
+                                    <ItemsControl ItemsSource="{Binding InputPorts}"
+                                                  Width="70"
+                                                  Height="50">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <Canvas />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemContainerStyle>
+                                            <Style TargetType="ContentPresenter">
+                                                <Setter Property="Canvas.Left" Value="{Binding Left}" />
+                                                <Setter Property="Canvas.Top" Value="{Binding Top}" />
+                                            </Style>
+                                        </ItemsControl.ItemContainerStyle>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Ellipse Width="8"
+                                                         Height="8"
+                                                         Fill="{Binding PortColor}"
+                                                         Stroke="#1E1E1E"
+                                                         StrokeThickness="1"
+                                                         Cursor="Cross"
+                                                         ToolTip="{Binding Tooltip}"
+                                                         MouseLeftButtonDown="InputPort_MouseLeftButtonDown" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Canvas Width="70" Height="50" Visibility="{Binding OutputPortVisibility}">
+                                        <Ellipse Canvas.Left="62"
+                                                 Canvas.Top="21"
+                                                 Width="8"
+                                                 Height="8"
+                                                 Fill="{Binding PortColor}"
+                                                 Stroke="#1E1E1E"
+                                                 StrokeThickness="1"
+                                                 Cursor="Cross"
+                                                 ToolTip="Выход (потяните к входу приёмника)"
+                                                 MouseLeftButtonDown="OutputPort_MouseLeftButtonDown" />
+                                    </Canvas>
+
+                                    <Grid VerticalAlignment="Top" Height="14" Background="{x:Null}">
+                                        <Border x:Name="NameHitArea"
+                                                Cursor="IBeam"
+                                                MouseLeftButtonDown="ElementName_MouseLeftButtonDown">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="Transparent" />
+                                                    <Setter Property="CornerRadius" Value="3" />
+                                                    <Style.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="Background" Value="#33FFFFFF" />
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                        </Border>
+                                        <TextBox x:Name="NameEditor"
+                                                 Width="70"
+                                                 Height="16"
+                                                 HorizontalAlignment="Center"
+                                                 VerticalAlignment="Top"
+                                                 Margin="0,-1,0,0"
+                                                 Visibility="Collapsed"
+                                                 FontSize="11"
+                                                 MaxLength="18"
+                                                 TextAlignment="Center"
+                                                 Background="#1B1B1B"
+                                                 Foreground="White"
+                                                 BorderBrush="#007ACC"
+                                                 BorderThickness="1"
+                                                 SelectionBrush="#007ACC"
+                                                 CaretBrush="White"
+                                                 Padding="0"
+                                                 KeyDown="ElementNameEditor_KeyDown"
+                                                 LostFocus="ElementNameEditor_LostFocus" />
+                                    </Grid>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+            </ScrollViewer>
+
+            <Border Grid.Column="1"
+                    Background="#2D2D30"
+                    BorderBrush="#3E3E42"
+                    BorderThickness="1,0,0,0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="14,12,14,14">
+                        <TextBlock Text="ПРОВЕРКА СХЕМЫ"
+                                   Foreground="#FFC107"
+                                   FontWeight="Bold"
+                                   FontSize="12" />
+
+                        <TextBlock Text="Ошибок не найдено"
+                                   Foreground="#4CAF50"
+                                   Margin="0,6,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasIssues}" Value="False">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+
+                        <ListBox ItemsSource="{Binding ValidationIssues}"
+                                 MaxHeight="190"
+                                 Margin="0,6,0,0"
+                                 BorderThickness="0"
+                                 Background="Transparent"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}"
+                                               TextWrapping="Wrap"
+                                               Foreground="#FF8A80"
+                                               FontSize="12" />
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <Border Height="1" Background="#3E3E42" Margin="0,10" />
+
+                        <TextBlock Text="СИМУЛЯЦИЯ"
+                                   Foreground="#FFC107"
+                                   FontWeight="Bold"
+                                   FontSize="12" />
+
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Border Width="12" Height="12" Background="#2E7D32" CornerRadius="2" />
+                            <TextBlock Text="1" Foreground="#DDDDDD" Margin="5,0,14,0" />
+                            <Border Width="12" Height="12" Background="#C62828" CornerRadius="2" />
+                            <TextBlock Text="0" Foreground="#DDDDDD" Margin="5,0,14,0" />
+                            <Border Width="12" Height="12" Background="#3E3E42" CornerRadius="2" />
+                            <TextBlock Text="X (undefined)" Foreground="#DDDDDD" Margin="5,0,0,0" />
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding SimulationSummary}"
+                                   Foreground="#DDDDDD"
+                                   TextWrapping="Wrap"
+                                   FontSize="12"
+                                   Margin="0,8,0,0" />
+
+                        <Button Content="Построить таблицу истинности"
+                                Style="{StaticResource ToolButton}"
+                                Command="{Binding BuildTruthTableCommand}"
+                                Margin="0,10,0,0" />
+
+                        <Border Height="1" Background="#3E3E42" Margin="0,12" />
+
+                        <TextBlock Text="ТЕКУЩАЯ СХЕМА"
+                                   Foreground="#FFC107"
+                                   FontWeight="Bold"
+                                   FontSize="12" />
+                        <TextBlock Text="{Binding CircuitName}"
+                                   Foreground="White"
+                                   FontWeight="SemiBold"
+                                   TextWrapping="Wrap"
+                                   Margin="0,6,0,0" />
+                        <TextBlock Text="{Binding ElementCountText}"
+                                   Foreground="#9E9E9E"
+                                   FontSize="12"
+                                   Margin="0,4,0,0" />
+                        <TextBlock Text="{Binding ConnectionCountText}"
+                                   Foreground="#9E9E9E"
+                                   FontSize="12"
+                                   Margin="0,2,0,0" />
+
+                        <Border Height="1" Background="#3E3E42" Margin="0,12" />
+
+                        <TextBlock Text="ПОДСКАЗКИ"
+                                   Foreground="#FFC107"
+                                   FontWeight="Bold"
+                                   FontSize="12" />
+                        <TextBlock Foreground="#9E9E9E"
+                                   FontSize="12"
+                                   TextWrapping="Wrap"
+                                   Margin="0,6,0,0"
+                                   Text="• Выход можно разветвлять на несколько входов.&#10;• На один вход — только один источник.&#10;• Неподключённый вход даёт X.&#10;• Цикл в схеме обнаруживается и не приводит к зависанию.&#10;• Схема хранится в SQLite (EF Core).&#10;• Таблица истинности — до 8 входов." />
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <Border Grid.Row="2"
+                Background="#2D2D30"
+                BorderBrush="#3E3E42"
+                BorderThickness="0,1,0,0">
+            <Grid Margin="10,0">
+                <TextBlock Text="{Binding StatusMessage}"
+                           Foreground="#FFC107"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           Margin="0,0,220,0" />
+                <TextBlock Text="{Binding ElementCountText}"
+                           Foreground="#9E9E9E"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
